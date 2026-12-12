@@ -53,7 +53,6 @@ public:
 
         constexpr size_t HEADER_SIZE = 5;
         constexpr size_t PIXELS_PER_CHUNK = 256;
-        constexpr uint8_t FLAG_ALPHA = 0x01;
 
         uint8_t header[HEADER_SIZE];
 

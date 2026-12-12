@@ -2,6 +2,7 @@
 
 #include "uart/uart.h"
 #include "ui/screens/screen.h"
+#include "wifi_status.h"
 
 #include <timer.h>
 #include <ui/widgets/button.h>
@@ -23,6 +24,7 @@ inline bool is_print_state(uint8_t s) {
 /// 0 - printing
 /// 1 - error
 /// 2 - others
+/// 3 - finished
 inline uint8_t get_printer_state_type(uint8_t s) {
     // print state = 0
     if (is_print_state(s))
@@ -31,6 +33,10 @@ inline uint8_t get_printer_state_type(uint8_t s) {
     // print error = 1
     if (s == 3)
         return 1;
+
+    // print finished = 3
+    if (s == 6)
+        return 3;
 
     /// other states
     return 2;
@@ -41,7 +47,6 @@ private:
     Timer global_state_timer;
     Timer physical_state_timer;
     Timer remaining_update_timer;
-    Timer network_status_timer;
 
     bool machine_info_loaded = false;
     bool first_draw = true;
@@ -99,12 +104,6 @@ private:
     // ------------------------------------------------------------------
 
     int buttons_size = (TFT_WIDTH / 2 - (CARD_GAP + CARD_MARGIN) - (CARD_MARGIN * 2)) / 3;
-
-    Container bottom_card =
-        Container(tft, TFT_WIDTH / 2 + CARD_PADDING + 5 + CARD_GAP, TFT_WIDTH / 2 + CARD_GAP,
-                  TFT_HEIGHT - (CARD_MARGIN * 2) - buttons_size * 2.6 -
-                      (TFT_WIDTH / 2 + CARD_PADDING + 5 + CARD_GAP),
-                  TFT_WIDTH / 2 - (CARD_GAP + CARD_MARGIN), 5, TFT_CARD_COLOR, TFT_BG_COLOR);
 
     Container buttons_cont =
         Container(tft, TFT_HEIGHT - (CARD_MARGIN + buttons_size * 2.6), TFT_WIDTH / 2 + CARD_GAP,
@@ -213,10 +212,29 @@ private:
         Label(tft, "Elapsed: 0s", CARD_PADDING + 27, CARD_GAP + 90, TFT_WHITE, TFT_CARD_COLOR, 2);
 
     // ------------------------------------------
+
+    Container finish_container = Container(tft, TFT_WIDTH / 2 + CARD_GAP, CARD_MARGIN + 32,
+                                           TFT_HEIGHT - (TFT_WIDTH / 2 + (CARD_GAP + CARD_MARGIN)),
+                                           TFT_WIDTH / 2 - 37, 0, TFT_CARD_COLOR, TFT_CARD_COLOR);
+
+    /// finished
+    Image finished_image = Image(tft, CARD_PADDING - 3, CARD_PADDING); // 24 24
+
+    Label finished =
+        Label(tft, "Done: 0s", CARD_PADDING + 27, CARD_PADDING + 5, TFT_WHITE, TFT_CARD_COLOR, 2);
+
+    // ------------------------------------------
     MultilineText error =
         MultilineText(tft, "", TFT_WIDTH / 2 + CARD_GAP + CARD_PADDING, CARD_MARGIN + 38,
                       TFT_HEIGHT - (TFT_WIDTH / 2 + (CARD_GAP + CARD_MARGIN)) - CARD_PADDING * 2,
                       TFT_WIDTH / 2 - 37, TFT_WHITE, TFT_CARD_COLOR, 2);
+
+    /// WIFI
+    WifiStatusComponent wifi_status = WifiStatusComponent(
+        tft, TFT_WIDTH / 2 + CARD_PADDING + 5 + CARD_GAP, TFT_WIDTH / 2 + CARD_GAP,
+        TFT_HEIGHT - (CARD_MARGIN * 2) - buttons_size * 2.6 -
+            (TFT_WIDTH / 2 + CARD_PADDING + 5 + CARD_GAP),
+        CARD_PADDING * 2 + 24, 5, TFT_CARD_COLOR, TFT_BG_COLOR);
 
     Label ip_label =
         Label(tft, "Network unavailable", CARD_PADDING, CARD_PADDING, TFT_WHITE, TFT_CARD_COLOR, 1);
@@ -238,7 +256,4 @@ public:
 
     /// @brief Update machine info (name, version)
     void updateMachineInfo(PacketReader& pr);
-
-    /// @brief Update network status (ip)
-    void updateNetworkStatus(PacketReader& pr);
 };

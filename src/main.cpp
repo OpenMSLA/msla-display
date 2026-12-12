@@ -14,6 +14,12 @@ Application* app;
 Timer fps_timer(25);
 
 void setup() {
+    // Backlight init
+    ledcSetup(0, 20000, 8);
+    ledcAttachPin(TFT_BCKL, 0);
+
+    ledcWrite(0, 0); // Disable bckl before init
+
     LittleFS.begin();
     tft.init();
     ft6336u.begin();

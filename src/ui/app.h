@@ -25,9 +25,6 @@ public:
         tft.setRotation(1);
         tft.fillScreen(TFT_BLACK);
 
-        ledcSetup(0, 20000, 8);
-        ledcAttachPin(TFT_BCKL, 0);
-
         screens.push_back(&main_screen);
         screens.push_back(&initial_screen);
         screens.push_back(&usb_screen);

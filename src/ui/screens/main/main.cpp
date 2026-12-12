@@ -4,12 +4,14 @@
 
 Main::Main(TFT_eSPI& tft, Application& app)
     : Screen(tft, app, "main"), global_state_timer(5000), physical_state_timer(1500),
-      remaining_update_timer(ETA_UPDATE_SECONDS * 1000), network_status_timer(5000) {
+      remaining_update_timer(ETA_UPDATE_SECONDS * 1000) {
     stack_image.loadImage("/stack.rgb565");
     remaining_image.loadImage("/clock.rgb565");
     logo.loadImage("/logo.rgb565");
     home_image.loadImage("/home.rgb565");
     elapsed_image.loadImage("/hourglass.rgb565");
+
+    finished_image.loadImage("/check.rgb565");
 
     z_pos_image.loadImage("/bp.rgb565");
     uv_image.loadImage("/uv.rgb565");
@@ -49,6 +51,9 @@ Main::Main(TFT_eSPI& tft, Application& app)
     printing_status_container.add_children(&elapsed_image);
     printing_status_container.add_children(&elapsed);
 
+    finish_container.add_children(&finished_image);
+    finish_container.add_children(&finished);
+
     buttons_cont.add_children(&usb_btn);
     buttons_cont.add_children(&pause_btn);
     buttons_cont.add_children(&resume_btn);
@@ -67,8 +72,6 @@ Main::Main(TFT_eSPI& tft, Application& app)
     left_bottom_card.add_children(&uv_image);
     left_bottom_card.add_children(&uv_state);
     left_bottom_card.add_children(&core_ver);
-
-    bottom_card.add_children(&ip_label);
 
     pause_btn.add_children(&pause_image);
     pause_btn.add_children(&pause_label);
@@ -109,9 +112,6 @@ void Main::update(TouchPointType& t) {
     if (physical_state_timer.timeout() || first_draw)
         UARTSend(12); // MECHANICAL STATUS REQUEST
 
-    if (network_status_timer.timeout())
-        UARTSend(16); // NETWORK STATUS
-
     if (remaining_update_timer.timeout()) {
         if (state_t == 1) {
             total_elapsed += 3;
@@ -128,7 +128,7 @@ void Main::update(TouchPointType& t) {
 
     image_cont.update(t);
     top_right_cont.update(t);
-    bottom_card.update(t);
+    wifi_status.update(t);
     // buttons_cont.update(t);
     settings_btn.update(t);
     left_bottom_card.update(t);
@@ -146,6 +146,12 @@ void Main::update(TouchPointType& t) {
             break;
         case 1:
             error.update(t);
+            break;
+
+        case 3:
+            finish_container.update(t);
+            usb_btn.update(t);
+            home_btn.update(t);
             break;
 
         default:
@@ -182,7 +188,7 @@ void Main::onUART(PacketReader& pr) {
 
         /// NETWORK STATUS
         case 17: {
-            updateNetworkStatus(pr);
+            wifi_status.onUART(pr);
             break;
         }
 
@@ -190,24 +196,6 @@ void Main::onUART(PacketReader& pr) {
         case 21:
             preview.onUART(pr);
             break;
-    }
-}
-
-void Main::updateNetworkStatus(PacketReader& pr) {
-    uint8_t ip_available;
-    if (pr.readUInt8(ip_available) && ip_available == 1) {
-        uint8_t octets[4];
-        bool error = false;
-
-        for (auto& octet : octets) {
-            error = error || !pr.readUInt8(octet);
-        }
-
-        if (!error)
-            ip_label.setText(String(octets[0]) + "." + String(octets[1]) + "." + String(octets[2]) +
-                             "." + String(octets[3]));
-    } else {
-        ip_label.setText("Network unavailable");
     }
 }
 
@@ -296,7 +284,11 @@ void Main::updateState(PacketReader& pr) {
 
         case 6:
             printer_status.setText("Print finished <3");
-            global_progress.setProgress(100);
+
+            uint32_t finish_time;
+            pr.readUInt32(finish_time);
+            finished.setText("Done: " + String(format_duration(finish_time).c_str()));
+
             break;
 
         default:
@@ -336,6 +328,9 @@ void Main::updateState(PacketReader& pr) {
             case 2:
                 scene.invalidate();
                 break;
+            case 3:
+                finish_container.invalidate();
+                break;
         }
     }
 
@@ -358,7 +353,7 @@ void Main::invalidate() {
 
     image_cont.invalidate();
     top_right_cont.invalidate();
-    bottom_card.invalidate();
+    wifi_status.invalidate();
     // buttons_cont.invalidate();
     left_bottom_card.invalidate();
 
@@ -372,6 +367,7 @@ void Main::invalidate() {
     printing_status_container.invalidate();
     error.invalidate();
     scene.invalidate();
+    finish_container.invalidate();
 
     preview.reset();
     preview.startLoading();
