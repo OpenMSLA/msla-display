@@ -236,9 +236,6 @@ private:
             (TFT_WIDTH / 2 + CARD_PADDING + 5 + CARD_GAP),
         CARD_PADDING * 2 + 24, 5, TFT_CARD_COLOR, TFT_BG_COLOR);
 
-    Label ip_label =
-        Label(tft, "Network unavailable", CARD_PADDING, CARD_PADDING, TFT_WHITE, TFT_CARD_COLOR, 1);
-
 public:
     Main(TFT_eSPI& tft, Application& app);
 
