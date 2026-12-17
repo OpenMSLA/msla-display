@@ -4,8 +4,6 @@
 #include "ui/util.h"
 #include "widget.h"
 
-#include <vector>
-
 class RemoteImage : public Widget {
 private:
     int w;
@@ -33,14 +31,6 @@ public:
     void draw() override {};
 
     void update(TouchPointType& touch) override {
-        /*
-        if (isDirty()) {
-            reset();
-            startLoading();
-        }
-
-        redraw();
-        */
         this->dirty = false;
     };
 
@@ -61,7 +51,7 @@ public:
 
             tft.pushImage(getX(), getY() + y, w, lines_per_packet, temp);
 
-            if (y >= h) {
+            if (y + lines_per_packet >= h) {
                 fully_loaded = true;
                 dirty = false;
                 return;
