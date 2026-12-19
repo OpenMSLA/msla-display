@@ -13,7 +13,8 @@ FT6336U ft6336u(CTP_SDA_PIN, CTP_SCL_PIN, CTP_RST_PIN, CTP_INT_PIN);
 Application* app;
 Timer fps_timer(25);
 
-void setup() {
+void setup()
+{
     // Backlight init
     ledcSetup(0, 20000, 8);
     ledcAttachPin(TFT_BCKL, 0);
@@ -33,15 +34,18 @@ void setup() {
     app->setBacklight(255);
 }
 
-void loop() {
+PacketReader pr;
+
+void loop()
+{
     if (fps_timer.timeout()) {
         app->update(ft6336u);
     }
 
     while (true) {
-        PacketReader pr;
-        if (!readPacket(pr))
+        if (!readPacket(pr)) {
             break;
+        }
         app->onUART(pr);
     }
 }

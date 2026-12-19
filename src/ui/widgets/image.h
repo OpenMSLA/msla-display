@@ -7,27 +7,8 @@
 #include <LittleFS.h>
 #include <vector>
 
-static inline uint16_t blend565(uint16_t background, uint16_t foreground, uint8_t alpha) {
-    if (alpha == 0)
-        return background;
-
-    if (alpha == 255)
-        return foreground;
-
-    uint16_t inv_alpha = 255 - alpha;
-
-    uint8_t r =
-        (((background >> 11) & 0x1F) * inv_alpha + ((foreground >> 11) & 0x1F) * alpha + 127) / 255;
-
-    uint8_t g =
-        (((background >> 5) & 0x3F) * inv_alpha + ((foreground >> 5) & 0x3F) * alpha + 127) / 255;
-
-    uint8_t b = ((background & 0x1F) * inv_alpha + (foreground & 0x1F) * alpha + 127) / 255;
-
-    return (r << 11) | (g << 5) | b;
-}
-
-static inline uint16_t swap565(uint16_t color) {
+static inline uint16_t swap565(uint16_t color)
+{
     return (color >> 8) | (color << 8);
 }
 
@@ -35,32 +16,43 @@ class Image : public Widget {
 public:
     fs::File file;
     bool loaded = false;
-    Image(TFT_eSPI& tft, int x, int y) : Widget(tft, x, y) {}
 
-    void loadImage(String path) {
+    Image(TFT_eSPI& tft, int x, int y) :
+        Widget(tft, x, y)
+    {
+    }
+
+    void loadImage(String path)
+    {
         file = LittleFS.open(path, "r");
         loaded = (bool)file;
     }
 
-    ~Image() {
-        if (file)
+    ~Image()
+    {
+        if (file) {
             file.close();
+        }
     }
 
-    void draw() override {
-        if (!loaded)
+    void draw() override
+    {
+        if (!loaded) {
             return;
+        }
 
         constexpr size_t HEADER_SIZE = 5;
         constexpr size_t PIXELS_PER_CHUNK = 256;
 
         uint8_t header[HEADER_SIZE];
 
-        if (!file.seek(0))
+        if (!file.seek(0)) {
             return;
+        }
 
-        if (file.read(header, HEADER_SIZE) != HEADER_SIZE)
+        if (file.read(header, HEADER_SIZE) != HEADER_SIZE) {
             return;
+        }
 
         const uint16_t image_w = header[0] | (uint16_t(header[1]) << 8);
         const uint16_t image_h = header[2] | (uint16_t(header[3]) << 8);
@@ -70,17 +62,20 @@ public:
         const int32_t x = getX();
         const int32_t y = getY();
 
-        if (x < 0 || y < 0 || x + image_w > tft.width() || y + image_h > tft.height())
+        if (x < 0 || y < 0 || x + image_w > tft.width() || y + image_h > tft.height()) {
             return;
+        }
 
         const uint64_t pixel_count = uint64_t(image_w) * image_h;
         const uint64_t expected_size = HEADER_SIZE + pixel_count * bytes_per_pixel;
 
-        if (file.size() < expected_size)
+        if (file.size() < expected_size) {
             return;
+        }
 
-        if (!file.seek(HEADER_SIZE))
+        if (!file.seek(HEADER_SIZE)) {
             return;
+        }
 
         uint8_t source[PIXELS_PER_CHUNK * 3];
         uint16_t background[PIXELS_PER_CHUNK];
@@ -103,11 +98,13 @@ public:
                     for (size_t i = 0; i < count; i++) {
                         const uint8_t alpha = source[i * 3 + 2];
 
-                        if (alpha != 255)
+                        if (alpha != 255) {
                             needs_background = true;
+                        }
 
-                        if (alpha != 0)
+                        if (alpha != 0) {
                             has_visible_pixels = true;
+                        }
                     }
                 }
 
@@ -155,7 +152,8 @@ public:
         dirty = false;
     }
 
-    void update(TouchPointType& touch) override {
+    void update(TouchPointType& touch) override
+    {
         redraw();
         this->dirty = false;
     };

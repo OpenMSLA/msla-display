@@ -15,27 +15,35 @@ private:
     std::function<void(uint16_t h, uint16_t request_bytes, uint16_t offset_bytes)>
         request_next_callback = nullptr;
 
-    void request() {
-        if (request_next_callback)
+    void request()
+    {
+        if (request_next_callback) {
             request_next_callback(h, (h * lines_per_packet) * 2, loading_offset * 2);
+        }
     }
 
 public:
     bool fully_loaded = false;
 
-    RemoteImage(TFT_eSPI& tft, int x, int y, int w, int h, int lines_per_packet)
-        : w(w), h(h), lines_per_packet(lines_per_packet), Widget(tft, x, y) {
+    RemoteImage(TFT_eSPI& tft, int x, int y, int w, int h, int lines_per_packet) :
+        w(w),
+        h(h),
+        lines_per_packet(lines_per_packet),
+        Widget(tft, x, y)
+    {
         dirty = false;
     }
 
     void draw() override {};
 
-    void update(TouchPointType& touch) override {
+    void update(TouchPointType& touch) override
+    {
         this->dirty = false;
     };
 
     /// @brief On new remote packet
-    void onUART(PacketReader pr) {
+    void onUART(PacketReader pr)
+    {
         uint8_t status = 0;
         if (pr.readUInt8(status) && status != 0) {
             return;
@@ -64,19 +72,22 @@ public:
     }
 
     /// @brief Resets and invalidate image
-    void reset() {
+    void reset()
+    {
         fully_loaded = false;
         loading_offset = 0;
     }
 
     /// @brief Sets a data request callback
     void setRequestCallback(
-        std::function<void(uint16_t h, uint16_t request_bytes, uint16_t offset_bytes)> c) {
+        std::function<void(uint16_t h, uint16_t request_bytes, uint16_t offset_bytes)> c)
+    {
         request_next_callback = c;
     }
 
     /// @brief Start image loading
-    void startLoading() {
+    void startLoading()
+    {
         request();
     }
 };

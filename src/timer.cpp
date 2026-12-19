@@ -2,21 +2,25 @@
 
 #include <Arduino.h>
 
-Timer::Timer(int t) {
+Timer::Timer(int t)
+{
     period = t;
 }
 
-Timer::Timer(int t, bool first) {
+Timer::Timer(int t, bool f)
+{
     period = t;
-    first = first;
+    first = f;
 }
 
-void Timer::reset() {
+void Timer::reset()
+{
     lt = millis();
     first_check = true;
 }
 
-bool Timer::timeout() {
+bool Timer::timeout()
+{
     if (millis() - lt > period || (first && first_check)) {
         lt = millis();
         first_check = false;

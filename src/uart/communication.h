@@ -2,8 +2,6 @@
 
 #include "packet.h"
 
-#include <Arduino.h>
-
 /// @brief Init serial
 void initCommunication();
 

@@ -1,15 +1,16 @@
 #include "communication.h"
 
-#include "config.h"
 #include "uart.h"
 
 #include <Arduino.h>
 
-void initCommunication() {
+void initCommunication()
+{
     UARTBegin();
 }
 
-bool readPacket(PacketReader& pr) {
+bool readPacket(PacketReader& pr)
+{
     uint8_t buffer[64];
 
     int available = OrchestratorSerial.available();

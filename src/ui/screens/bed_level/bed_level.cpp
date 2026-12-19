@@ -2,21 +2,19 @@
 
 #include "ui/app.h"
 
-BedLevel::BedLevel(TFT_eSPI& tft, Application& app)
-    : Screen(tft, app, "bed_level"), pos_timer(1500) {
+BedLevel::BedLevel(TFT_eSPI& tft, Application& app) :
+    Screen(tft, app, "bed_level"),
+    pos_timer(1500)
+{
     home_image.loadImage("/home.rgb565");
-
+    bed_level_image.loadImage("/bed_level_image.rgb565");
     back_image.loadImage("/back.rgb565");
-    general_label.setCentering(true, false);
+    general_label.setCentering(true, true);
 
-    cont.add_children(&general_label);
-    cont.add_children(&hr1);
     cont.add_children(&first_label);
     cont.add_children(&second_label);
     cont.add_children(&third_label);
     cont.add_children(&home_btn);
-
-    cont.add_children(&back_button);
 
     cont.add_children(&up_hundred);
     cont.add_children(&up_ten);
@@ -29,8 +27,16 @@ BedLevel::BedLevel(TFT_eSPI& tft, Application& app)
 
     cont.add_children(&save_btn);
 
-    cont.add_children(&error_cont);
-    error_cont.add_children(&error);
+    cont.add_children(&side_cont);
+    side_cont.add_children(&bed_level_text);
+    side_cont.add_children(&bed_level_image);
+    side_cont.add_children(&bed_level_hr);
+
+    bed_level_text.setText("Move the Z axis to adjust the gap.");
+    bed_level_text.setAlignment(MultilineText::Align::Center);
+    side_cont.setBorder(2, TFT_BORDER_COLOR);
+
+    header_cont.add_children(&general_label);
 
     up_hundred.setPressedCallback([this]() { this->send(bed_pos + 0.01); });
     up_ten.setPressedCallback([this]() { this->send(bed_pos + 0.1); });
@@ -62,18 +68,23 @@ BedLevel::BedLevel(TFT_eSPI& tft, Application& app)
     back_button.setPressedCallback([this]() { this->app.setScreen("main"); });
 }
 
-void BedLevel::update(TouchPointType& t) {
+void BedLevel::update(TouchPointType& t)
+{
     if (pos_timer.timeout() && homed && !manual) {
         UARTSend(12);
     }
 
     cont.update(t);
+    back_button.update(t);
+    header_cont.update(t);
 }
 
-void BedLevel::onUART(PacketReader& pr) {
+void BedLevel::onUART(PacketReader& pr)
+{
     uint8_t id;
-    if (!pr.readUInt8(id))
+    if (!pr.readUInt8(id)) {
         return;
+    }
 
     switch (id) {
         case 13:
@@ -95,15 +106,16 @@ void BedLevel::onUART(PacketReader& pr) {
 
         case 63: {
             uint8_t status;
-            if (!pr.readUInt8(status))
+            if (!pr.readUInt8(status)) {
                 return;
+            }
 
             if (status == 0) {
                 app.setScreen("main");
             } else if (status == 1) {
                 String e;
                 pr.readString(&e);
-                error.setText(e);
+                bed_level_text.setText(e);
             }
             break;
         }
@@ -113,7 +125,8 @@ void BedLevel::onUART(PacketReader& pr) {
     }
 }
 
-void BedLevel::invalidate() {
+void BedLevel::invalidate()
+{
     tft.fillScreen(TFT_BG_COLOR);
 
     homed = false;
@@ -122,4 +135,8 @@ void BedLevel::invalidate() {
     bed_pos = 0.f;
 
     cont.invalidate();
+    back_button.invalidate();
+    header_cont.invalidate();
+
+    bed_level_text.setText("Move the Z axis to adjust the gap.");
 }

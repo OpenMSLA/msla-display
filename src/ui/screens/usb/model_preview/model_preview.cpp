@@ -2,8 +2,10 @@
 
 #include "ui/app.h"
 
-ModelPreview::ModelPreview(TFT_eSPI& tft, Application& app)
-    : Screen(tft, app, "model_preview"), requesting_timer(2000, true) {
+ModelPreview::ModelPreview(TFT_eSPI& tft, Application& app) :
+    Screen(tft, app, "model_preview"),
+    requesting_timer(2000, true)
+{
     logo.loadImage("/logo.rgb565");
     stack_image.loadImage("/stack.rgb565");
     total_time_image.loadImage("/clock.rgb565");
@@ -50,7 +52,8 @@ ModelPreview::ModelPreview(TFT_eSPI& tft, Application& app)
     printing_status_container.add_children(&size);
 }
 
-void ModelPreview::update(TouchPointType& t) {
+void ModelPreview::update(TouchPointType& t)
+{
 
     if (requesting && (requesting_timer.timeout() || first_request)) {
         first_request = false;
@@ -72,17 +75,20 @@ void ModelPreview::update(TouchPointType& t) {
     printing_status_container.update(t);
 }
 
-void ModelPreview::onUART(PacketReader& pr) {
+void ModelPreview::onUART(PacketReader& pr)
+{
     uint8_t id;
-    if (!pr.readUInt8(id))
+    if (!pr.readUInt8(id)) {
         return;
+    }
 
     switch (id) {
         /// Model info response
         case 73: {
             uint8_t status;
-            if (!pr.readUInt8(status))
+            if (!pr.readUInt8(status)) {
                 return;
+            }
 
             if (status == 0) {
                 uint16_t total_layers;
@@ -137,8 +143,9 @@ void ModelPreview::onUART(PacketReader& pr) {
         /// Start print callback
         case 77: {
             uint8_t status;
-            if (!pr.readUInt8(status))
+            if (!pr.readUInt8(status)) {
                 return;
+            }
 
             if (status == 0) {
                 this->app.setScreen("main");
@@ -155,7 +162,8 @@ void ModelPreview::onUART(PacketReader& pr) {
     }
 }
 
-void ModelPreview::invalidate() {
+void ModelPreview::invalidate()
+{
     tft.fillScreen(TFT_BG_COLOR);
 
     cont.invalidate();

@@ -2,11 +2,17 @@
 
 #include "ui/app.h"
 
-Usb::Usb(TFT_eSPI& tft, Application& app) : Screen(tft, app, "usb"), requesting_timer(2000, true) {
+Usb::Usb(TFT_eSPI& tft, Application& app) :
+    Screen(tft, app, "usb"),
+    flags_check_timer(5000, true)
+{
     back_image.loadImage("/back.rgb565");
     back_button.add_children(&back_image);
 
-    back_button.setPressedCallback([this]() { this->request(0, this->current_parent_id); });
+    back_button.setPressedCallback([this]() {
+        page = last_page;
+        this->request(page, this->current_parent_id);
+    });
 
     home_image.loadImage("/home.rgb565");
     home_button.add_children(&home_image);
@@ -16,10 +22,12 @@ Usb::Usb(TFT_eSPI& tft, Application& app) : Screen(tft, app, "usb"), requesting_
     page_prev_image.loadImage("/arrowl.rgb565");
     page_prev_button.add_children(&page_prev_image);
     page_prev_button.setPressedCallback([this]() {
-        if (page == 0)
+        if (page == 0) {
             return;
+        }
 
         page = page >= 1 ? page - 1 : 0;
+        last_page = page;
         this->request(page, this->requesting_folder_id);
     });
 
@@ -28,10 +36,12 @@ Usb::Usb(TFT_eSPI& tft, Application& app) : Screen(tft, app, "usb"), requesting_
     page_next_button.setPressedCallback([this]() {
         uint16_t max_page = ceil(total_entries / (float)take) - 1;
 
-        if (page == max_page)
+        if (page == max_page) {
             return;
+        }
 
         page = min(uint16_t(page + 1), max_page);
+        last_page = page;
         this->request(page, this->requesting_folder_id);
     });
 
@@ -52,11 +62,10 @@ Usb::Usb(TFT_eSPI& tft, Application& app) : Screen(tft, app, "usb"), requesting_
     main_container.add_children(&nothing_to_c);
 }
 
-void Usb::update(TouchPointType& t) {
-    if (requesting && (requesting_timer.timeout() || first_request)) {
-        /// Request folder
-        sendRequest();
-        first_request = false;
+void Usb::update(TouchPointType& t)
+{
+    if (flags_check_timer.timeout()) {
+        UARTSend(78);
     }
 
     top_container.update(t);
@@ -72,13 +81,17 @@ void Usb::update(TouchPointType& t) {
     }
 }
 
-void Usb::onUART(PacketReader& pr) {
+void Usb::onUART(PacketReader& pr)
+{
     uint8_t id;
 
-    FileCard* arr[4] = {&file_card_1, &file_card_2, &file_card_3, &file_card_4};
-    Button* buttons_arr[4] = {&file_button_1, &file_button_2, &file_button_3, &file_button_4};
+    if (!pr.readUInt8(id)) {
+        return;
+    }
 
-    if (pr.readUInt8(id) && id == 71) {
+    if (id == 71) {
+        FileCard* arr[4] = {&file_card_1, &file_card_2, &file_card_3, &file_card_4};
+        Button* buttons_arr[4] = {&file_button_1, &file_button_2, &file_button_3, &file_button_4};
         for (int i = 0; i < 4; i++) {
             arr[i]->set_available(false);
             buttons_arr[i]->setEnabled(false);
@@ -122,11 +135,18 @@ void Usb::onUART(PacketReader& pr) {
                        String(max(1, (int)ceil(total_entries / (float)take))));
 
         main_container.invalidate();
-        requesting = false;
+    } else if (id == 79) {
+        uint8_t flags_array;
+        pr.readUInt8(flags_array);
+
+        if (!flags_array & (1 << 0)) {
+            this->app.setScreen("main");
+        }
     }
 }
 
-void Usb::invalidate() {
+void Usb::invalidate()
+{
     tft.fillScreen(TFT_BG_COLOR);
 
     top_container.invalidate();
@@ -137,25 +157,30 @@ void Usb::invalidate() {
     page_next_button.invalidate();
     page_prev_button.invalidate();
 
-    /*
-    file_card_1.set_available(false);
-    file_card_2.set_available(false);
-    file_card_3.set_available(false);
-    file_card_4.set_available(false);
-    */
+    file_card_1.reset();
+    file_card_2.reset();
+    file_card_3.reset();
+    file_card_4.reset();
 
-    // page = 0;
-    // requesting_folder_id = 0;
-
-    // current_parent_id = 0;
-    // total_entries = 0;
-
-    // requesting = true;
-    // first_request = true;
-    // requesting_timer.reset();
+    sendRequest();
 }
 
-void Usb::sendRequest() {
+void Usb::reset()
+{
+    file_card_1.reset();
+    file_card_2.reset();
+    file_card_3.reset();
+    file_card_4.reset();
+
+    page = 0;
+    requesting_folder_id = 0;
+
+    current_parent_id = 0;
+    total_entries = 0;
+}
+
+void Usb::sendRequest()
+{
     PacketWriter pw;
     pw.write((uint8_t)70); // packet id
     pw.write((uint16_t)requesting_folder_id);
@@ -165,11 +190,10 @@ void Usb::sendRequest() {
     UARTSend(pw);
 }
 
-void Usb::request(uint16_t page, uint16_t id) {
+void Usb::request(uint16_t page, uint16_t id)
+{
     this->page = page;
     this->requesting_folder_id = id;
 
-    this->requesting = true;
-    this->requesting_timer.reset();
-    this->first_request = true;
+    sendRequest();
 }

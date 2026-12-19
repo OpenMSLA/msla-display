@@ -28,7 +28,8 @@
 /// ----------------------------- COLORS ------------------------------
 #define TFT_BG_COLOR 0x0000
 #define TFT_CARD_COLOR 0x1082
-#define TFT_EL_COLOR 0x2105
+#define TFT_EL_COLOR 0x18c3
+#define TFT_BORDER_COLOR 0x2104
 #define TFT_ACT_COLOR 0x0576
 
 #define STANDBY_TIMEOUT 1000 * 60 * 3

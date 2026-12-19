@@ -2,9 +2,12 @@
 
 #include "ui/app.h"
 
-Main::Main(TFT_eSPI& tft, Application& app)
-    : Screen(tft, app, "main"), global_state_timer(5000), physical_state_timer(1500),
-      remaining_update_timer(ETA_UPDATE_SECONDS * 1000) {
+Main::Main(TFT_eSPI& tft, Application& app) :
+    Screen(tft, app, "main"),
+    global_state_timer(5000),
+    physical_state_timer(1500),
+    remaining_update_timer(ETA_UPDATE_SECONDS * 1000)
+{
     stack_image.loadImage("/stack.rgb565");
     remaining_image.loadImage("/clock.rgb565");
     logo.loadImage("/logo.rgb565");
@@ -17,7 +20,6 @@ Main::Main(TFT_eSPI& tft, Application& app)
     uv_image.loadImage("/uv.rgb565");
 
     scene.loadImage("/scene.rgb565");
-    usb_image.loadImage("/usb_off.rgb565");
     settings_image.loadImage("/settings.rgb565");
     abort_image.loadImage("/cancel.rgb565");
 
@@ -83,12 +85,6 @@ Main::Main(TFT_eSPI& tft, Application& app)
     resume_btn.setPressedCallback([this]() { UARTSend(44); });
     resume_label.setCentering(false, true);
 
-    usb_btn.add_children(&usb_image);
-    usb_btn.add_children(&usb_label);
-    usb_btn.setPressedCallback([this]() { this->app.setScreen("usb"); });
-    usb_btn.setEnabled(false);
-    usb_label.setCentering(false, true);
-
     settings_btn.add_children(&settings_image);
     settings_btn.add_children(&settings_label);
     settings_label.setCentering(false, true);
@@ -102,24 +98,28 @@ Main::Main(TFT_eSPI& tft, Application& app)
     abort_label.setCentering(false, true);
 }
 
-void Main::update(TouchPointType& t) {
+void Main::update(TouchPointType& t)
+{
     if (global_state_timer.timeout() || first_draw) {
         UARTSend(10); // STATUS REQUEST
-        if (!machine_info_loaded)
+        if (!machine_info_loaded) {
             UARTSend(14); // MACHINE INFO
+        }
     }
 
-    if (physical_state_timer.timeout() || first_draw)
+    if (physical_state_timer.timeout() || first_draw) {
         UARTSend(12); // MECHANICAL STATUS REQUEST
+    }
 
     if (remaining_update_timer.timeout()) {
         if (state_t == 1) {
             total_elapsed += 3;
 
-            if (estimated_finish_time >= ETA_UPDATE_SECONDS)
+            if (estimated_finish_time >= ETA_UPDATE_SECONDS) {
                 estimated_finish_time -= ETA_UPDATE_SECONDS;
-            else
+            } else {
                 estimated_finish_time = 0;
+            }
         }
 
         remaining.setText(String("ETA: ") + String(format_duration(estimated_finish_time).c_str()));
@@ -150,12 +150,12 @@ void Main::update(TouchPointType& t) {
 
         case 3:
             finish_container.update(t);
-            usb_btn.update(t);
+            usb_btn.update_i(t);
             home_btn.update(t);
             break;
 
         default:
-            usb_btn.update(t);
+            usb_btn.update_i(t);
             home_btn.update(t);
             scene.update(t);
             break;
@@ -164,10 +164,12 @@ void Main::update(TouchPointType& t) {
     first_draw = false;
 }
 
-void Main::onUART(PacketReader& pr) {
+void Main::onUART(PacketReader& pr)
+{
     uint8_t id;
-    if (!pr.readUInt8(id))
+    if (!pr.readUInt8(id)) {
         return;
+    }
 
     switch (id) {
         /// GLOBAL STATUS RESPONSE
@@ -196,29 +198,26 @@ void Main::onUART(PacketReader& pr) {
         case 21:
             preview.onUART(pr);
             break;
+
+        case 79:
+            usb_btn.onUART(pr);
+            break;
     }
 }
 
-void Main::updateMechanicalState(PacketReader& pr) {
-    if (pr.readUInt8(uv_state_data))
+void Main::updateMechanicalState(PacketReader& pr)
+{
+    if (pr.readUInt8(uv_state_data)) {
         uv_state.setText(uv_state_data ? "ON" : "OFF");
-
-    if (pr.readFloat(stepper_pos))
-        z_pos.setText("Z:" + String(stepper_pos, 2) + "mm");
-}
-
-void Main::updateState(PacketReader& pr) {
-    pr.readUInt8(flags_array);
-    usb_btn.setEnabled(flags_array & (1 << 0));
-
-    if (usb_btn.isEnabled()) {
-        usb_image.loadImage("/usb.rgb565");
-        usb_btn.setFgColor(TFT_ACT_COLOR);
-    } else {
-        usb_image.loadImage("/usb_off.rgb565");
-        usb_btn.setFgColor(0x032C);
     }
 
+    if (pr.readFloat(stepper_pos)) {
+        z_pos.setText("Z:" + String(stepper_pos, 2) + "mm");
+    }
+}
+
+void Main::updateState(PacketReader& pr)
+{
     uint8_t last_state = state_t;
     pr.readUInt8(state_t);
 
@@ -337,7 +336,8 @@ void Main::updateState(PacketReader& pr) {
     last_state_type = current_state_type;
 }
 
-void Main::updateMachineInfo(PacketReader& pr) {
+void Main::updateMachineInfo(PacketReader& pr)
+{
     String s;
     if (pr.readString(&s)) {
         core_ver.setText("Core ver " + s);
@@ -346,7 +346,8 @@ void Main::updateMachineInfo(PacketReader& pr) {
     machine_info_loaded = true;
 }
 
-void Main::invalidate() {
+void Main::invalidate()
+{
     tft.fillScreen(TFT_BG_COLOR);
 
     global_state_timer.reset();

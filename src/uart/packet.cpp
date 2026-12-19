@@ -6,14 +6,17 @@
 #include <Arduino.h>
 #include <config.h>
 
-bool startsWithSync() {
-    if (UART_BUFFER.size() < SYNC_LEN)
+bool startsWithSync()
+{
+    if (UART_BUFFER.size() < SYNC_LEN) {
         return false;
+    }
 
     return UART_BUFFER[0] == SYNC_BYTES[0] && UART_BUFFER[1] == SYNC_BYTES[1];
 }
 
-bool PacketReader::parse() {
+bool PacketReader::parse()
+{
     if (millis() - packetStartTime > COMMUNICATION_TIMEOUT && UART_BUFFER.size() >= SYNC_LEN &&
         waitingPacket) {
         UART_BUFFER.erase(UART_BUFFER.begin()); // We corrupt the buffer at the beginning so
@@ -28,17 +31,19 @@ bool PacketReader::parse() {
         UART_BUFFER.erase(UART_BUFFER.begin());
     }
 
-    if (UART_BUFFER.size() < SYNC_LEN)
+    if (UART_BUFFER.size() < SYNC_LEN) {
         return false;
+    }
 
-    if (packetStartTime == 0) {
+    if (!waitingPacket) {
         packetStartTime = millis();
         waitingPacket = true;
     }
 
     short len_len = sizeof(uint16_t);
-    if (UART_BUFFER.size() < SYNC_LEN + len_len)
+    if (UART_BUFFER.size() < SYNC_LEN + len_len) {
         return false;
+    }
 
     uint16_t len;
     memcpy(&len, &UART_BUFFER[SYNC_LEN], len_len);
@@ -46,8 +51,9 @@ bool PacketReader::parse() {
     //                2          2      len   crc8
     size_t total = SYNC_LEN + len_len + len + 1;
 
-    if (UART_BUFFER.size() < total)
+    if (UART_BUFFER.size() < total) {
         return false;
+    }
 
     this->data.clear();
     size_t pos = SYNC_LEN + len_len;
@@ -74,12 +80,15 @@ bool PacketReader::parse() {
 
     packetStartTime = 0;
     waitingPacket = false;
+
     return true;
 }
 
-bool PacketReader::readInt32(int32_t& value) {
-    if (!canRead(sizeof(value)))
+bool PacketReader::readInt32(int32_t& value)
+{
+    if (!canRead(sizeof(value))) {
         return false;
+    }
 
     memcpy(&value, &data[pos], sizeof(int32_t));
     pos += sizeof(int32_t);
@@ -87,9 +96,11 @@ bool PacketReader::readInt32(int32_t& value) {
     return true;
 }
 
-bool PacketReader::readDouble(double& value) {
-    if (!canRead(sizeof(value)))
+bool PacketReader::readDouble(double& value)
+{
+    if (!canRead(sizeof(value))) {
         return false;
+    }
 
     memcpy(&value, &data[pos], sizeof(value));
     pos += sizeof(value);
@@ -97,9 +108,11 @@ bool PacketReader::readDouble(double& value) {
     return true;
 }
 
-bool PacketReader::readFloat(float& value) {
-    if (!canRead(sizeof(value)))
+bool PacketReader::readFloat(float& value)
+{
+    if (!canRead(sizeof(value))) {
         return false;
+    }
 
     memcpy(&value, &data[pos], sizeof(value));
     pos += sizeof(value);
@@ -107,17 +120,21 @@ bool PacketReader::readFloat(float& value) {
     return true;
 }
 
-bool PacketReader::readUInt8(uint8_t& value) {
-    if (!canRead(sizeof(value)))
+bool PacketReader::readUInt8(uint8_t& value)
+{
+    if (!canRead(sizeof(value))) {
         return false;
+    }
 
     memcpy(&value, &data[this->pos++], 1);
     return true;
 }
 
-bool PacketReader::readUInt16(uint16_t& value) {
-    if (!canRead(sizeof(value)))
+bool PacketReader::readUInt16(uint16_t& value)
+{
+    if (!canRead(sizeof(value))) {
         return false;
+    }
 
     memcpy(&value, &data[pos], sizeof(uint16_t));
     pos += sizeof(uint16_t);
@@ -125,9 +142,11 @@ bool PacketReader::readUInt16(uint16_t& value) {
     return true;
 }
 
-bool PacketReader::readUInt32(uint32_t& value) {
-    if (!canRead(sizeof(value)))
+bool PacketReader::readUInt32(uint32_t& value)
+{
+    if (!canRead(sizeof(value))) {
         return false;
+    }
 
     memcpy(&value, &data[pos], sizeof(uint32_t));
     pos += sizeof(uint32_t);
@@ -135,9 +154,11 @@ bool PacketReader::readUInt32(uint32_t& value) {
     return true;
 }
 
-bool PacketReader::readExact(void* buffer, uint16_t size) {
-    if (!canRead(size))
+bool PacketReader::readExact(void* buffer, uint16_t size)
+{
+    if (!canRead(size)) {
         return false;
+    }
 
     memcpy(buffer, data.data() + pos, size);
     pos += size;
@@ -145,21 +166,25 @@ bool PacketReader::readExact(void* buffer, uint16_t size) {
     return true;
 }
 
-bool PacketReader::readString(String* str) {
+bool PacketReader::readString(String* str)
+{
     uint16_t len;
 
-    if (!this->readUInt16(len))
+    if (!this->readUInt16(len)) {
         return false;
+    }
 
-    if (!canRead(len))
+    if (!canRead(len)) {
         return false;
+    }
 
     str->reserve(len);
     str->remove(0);
 
     // We cannot memcpy here, cuz string doesn't have a resize method
-    for (uint16_t i = 0; i < len; i++)
+    for (uint16_t i = 0; i < len; i++) {
         *str += (char)data[pos + i];
+    }
 
     pos += len;
     return true;

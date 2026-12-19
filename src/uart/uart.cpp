@@ -17,10 +17,11 @@ HardwareSerial OrchestratorSerial(PHYSICAL_SERIAL);
 HardwareSerial OrchestratorSerial = Serial;
 #endif
 
-void UARTBegin() {
+void UARTBegin()
+{
 #ifdef ORCHESTRATOR_HARDWARE_SERIAL
-    OrchestratorSerial.begin(ORCHESTRATOR_SERIAL_BAUD_RATE, SERIAL_8N1, ORCHESTRATOR_RX_PIN,
-                             ORCHESTRATOR_TX_PIN);
+    OrchestratorSerial.begin(
+        ORCHESTRATOR_SERIAL_BAUD_RATE, SERIAL_8N1, ORCHESTRATOR_RX_PIN, ORCHESTRATOR_TX_PIN);
 
     Serial.begin(115200);
 #else
@@ -30,7 +31,8 @@ void UARTBegin() {
     uartMutex = xSemaphoreCreateMutex();
 }
 
-uint8_t crc8(uint8_t* data, size_t len) {
+uint8_t crc8(uint8_t* data, size_t len)
+{
     uint8_t crc = 0x00;
     uint8_t poly = 0x07;
 
@@ -49,7 +51,8 @@ uint8_t crc8(uint8_t* data, size_t len) {
     return crc;
 }
 
-void UARTSend(uint8_t* data, size_t len) {
+void UARTSend(uint8_t* data, size_t len)
+{
     if (OrchestratorSerial && OrchestratorSerial.availableForWrite()) {
         xSemaphoreTake(uartMutex, portMAX_DELAY);
 
@@ -64,11 +67,13 @@ void UARTSend(uint8_t* data, size_t len) {
     }
 }
 
-void UARTSend(uint8_t byte) {
+void UARTSend(uint8_t byte)
+{
     UARTSend(&byte, 1);
 }
 
-void UARTSend(PacketWriter packet) {
+void UARTSend(PacketWriter packet)
+{
     std::vector<uint8_t> pack = packet.getPacket();
     UARTSend(pack.data(), pack.size());
 }

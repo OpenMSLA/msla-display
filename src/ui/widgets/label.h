@@ -17,12 +17,23 @@ public:
     String text;
     uint8_t font_size = 1;
 
-    Label(TFT_eSPI& tft, String text, int x, int y, uint32_t text_color, uint32_t bg_color,
-          uint8_t font_size)
-        : text(text), bg_color(bg_color), text_color(text_color), font_size(font_size),
-          Widget(tft, x, y) {}
+    Label(TFT_eSPI& tft,
+          String text,
+          int x,
+          int y,
+          uint32_t text_color,
+          uint32_t bg_color,
+          uint8_t font_size) :
+        text(text),
+        bg_color(bg_color),
+        text_color(text_color),
+        font_size(font_size),
+        Widget(tft, x, y)
+    {
+    }
 
-    void draw() override {
+    void draw() override
+    {
         tft.setTextSize(this->font_size);
         uint16_t w = tft.textWidth(text);
         uint16_t h = tft.fontHeight();
@@ -41,15 +52,18 @@ public:
         tft.drawString(this->text, x, y);
     };
 
-    void update(TouchPointType& touch) override {
+    void update(TouchPointType& touch) override
+    {
         redraw();
         this->dirty = false;
     };
 
     /// @brief Set label text
-    void setText(String str) {
-        if (str == text)
+    void setText(String str)
+    {
+        if (str == text) {
             return;
+        }
 
         uint8_t s = tft.textsize;
         tft.setTextSize(this->font_size);
@@ -66,12 +80,14 @@ public:
         this->invalidate();
     };
 
-    void setCentering(bool x, bool y) {
+    void setCentering(bool x, bool y)
+    {
         center_x = x;
         center_y = y;
     }
 
-    void setBgColor(uint16_t c) {
+    void setBgColor(uint16_t c)
+    {
         if (bg_color == c) {
             return;
         }
